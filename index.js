@@ -4,7 +4,7 @@ const { GUILD_ID } = process.env;
 const TOKEN = process.env.TOKEN || process.env.DISCORD_TOKEN;
 const SPAM_ROLE_IDS = ['1494348524224250039', '1420260959913775155'];
 const MAX = 50;
-const COOLDOWN_MS = 5 * 60 * 1000;
+const COOLDOWN_MS = 1 * 60 * 1000;
 const lastUsed = new Map(); // shortcut: in-memory, cooldown resets on restart
 
 const cmd = new SlashCommandBuilder()
@@ -24,7 +24,7 @@ client.on('interactionCreate', async i => {
   if (!i.isChatInputCommand() || i.commandName !== 'spam') return;
 
   if (!SPAM_ROLE_IDS.some(r => i.member.roles.cache.has(r)))
-    return i.reply({ content: '❌ boost sv đi em.', flags: 64 });
+    return i.reply({ content: '❌ boost server đi em.', flags: 64 });
 
   const wait = (lastUsed.get(i.user.id) || 0) + COOLDOWN_MS - Date.now();
   if (wait > 0)
