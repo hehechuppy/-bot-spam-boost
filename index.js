@@ -24,7 +24,7 @@ client.on('interactionCreate', async i => {
   if (!i.isChatInputCommand() || i.commandName !== 'spam') return;
 
   if (!SPAM_ROLE_IDS.some(r => i.member.roles.cache.has(r)))
-    return i.reply({ content: '❌ Bạn không có role được phép dùng lệnh này.', ephemeral: true });
+    return i.reply({ content: '❌ boost sv đi em.', ephemeral: true });
 
   const wait = (lastUsed.get(i.user.id) || 0) + COOLDOWN_MS - Date.now();
   if (wait > 0)
