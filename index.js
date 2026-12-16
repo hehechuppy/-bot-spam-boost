@@ -1,4 +1,5 @@
-const { Client, GatewayIntentBits, SlashCommandBuilder, Routes } = require('discord.js');
+const { Client, GatewayIntentBits, SlashCommandBuilder, ChannelType, Routes } = require('discord.js');
+const { joinVoiceChannel, VoiceConnectionStatus, entersState } = require('@discordjs/voice');
 
 const { GUILD_ID } = process.env;
 const TOKEN = process.env.TOKEN || process.env.DISCORD_TOKEN;
@@ -13,17 +14,24 @@ const cmd = new SlashCommandBuilder()
   .addStringOption(o => o.setName('noidung').setDescription('Nội dung').setMaxLength(500).setRequired(true))
   .addIntegerOption(o => o.setName('solan').setDescription(`Số lần (1-${MAX})`).setMinValue(1).setMaxValue(MAX).setRequired(true));
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const voiceCmd = new SlashCommandBuilder()
+  .setName('treovoice')
+  .setDescription('Cho bot vào treo trong kênh voice')
+  .addChannelOption(o => o.setName('kenh').setDescription('Kênh voice').addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice).setRequired(true));
+
+const allowed = i => SPAM_ROLE_IDS.some(r => i.member.roles.cache.has(r));
+
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
 
 client.once('clientReady', async () => {
-  await client.rest.put(Routes.applicationGuildCommands(client.user.id, GUILD_ID), { body: [cmd.toJSON()] });
+  await client.rest.put(Routes.applicationGuildCommands(client.user.id, GUILD_ID), { body: [cmd.toJSON(), voiceCmd.toJSON()] });
   console.log('Bot sẵn sàng:', client.user.tag);
 });
 
 client.on('interactionCreate', async i => {
   if (!i.isChatInputCommand() || i.commandName !== 'spam') return;
 
-  if (!SPAM_ROLE_IDS.some(r => i.member.roles.cache.has(r)))
+  if (!allowed(i))
     return i.reply({ content: '❌ boost server đi em.', flags: 64 });
 
   const wait = (lastUsed.get(i.user.id) || 0) + COOLDOWN_MS - Date.now();
@@ -37,6 +45,27 @@ client.on('interactionCreate', async i => {
 
   for (let k = 0; k < n; k++)
     await i.channel.send({ content: text, allowedMentions: { parse: [] } }); // discord.js tự xếp hàng theo rate limit
+});
+
+client.on('interactionCreate', async i => {
+  if (!i.isChatInputCommand() || i.commandName !== 'treovoice') return;
+  if (!allowed(i)) return i.reply({ content: '❌ boost server đi em.', flags: 64 });
+
+  const ch = i.options.getChannel('kenh');
+  const conn = joinVoiceChannel({ channelId: ch.id, guildId: i.guildId, adapterCreator: i.guild.voiceAdapterCreator, selfDeaf: true });
+  // bị kick/chuyển kênh thì thử nối lại, không được thì bỏ
+  conn.on(VoiceConnectionStatus.Disconnected, async () => {
+    try {
+      await Promise.race([entersState(conn, VoiceConnectionStatus.Signalling, 5000), entersState(conn, VoiceConnectionStatus.Connecting, 5000)]);
+    } catch { conn.destroy(); }
+  });
+  try {
+    await entersState(conn, VoiceConnectionStatus.Ready, 15000);
+    i.reply({ content: `✅ Đã vào <#${ch.id}>`, flags: 64 });
+  } catch {
+    conn.destroy();
+    i.reply({ content: '❌ Không vào được kênh (thiếu quyền Connect?).', flags: 64 });
+  }
 });
 
 client.login(TOKEN);
