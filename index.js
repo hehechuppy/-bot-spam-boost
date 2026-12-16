@@ -1,6 +1,7 @@
 const { Client, GatewayIntentBits, SlashCommandBuilder, REST, Routes } = require('discord.js');
 
-const { TOKEN, CLIENT_ID, GUILD_ID, SPAM_ROLE_ID } = process.env;
+const { TOKEN, CLIENT_ID, GUILD_ID } = process.env;
+const SPAM_ROLE_ID = process.env.SPAM_ROLE_ID || '1494348524224250039';
 const MAX = 50;
 const COOLDOWN_MS = 5 * 60 * 1000;
 const lastUsed = new Map(); // shortcut: in-memory, cooldown resets on restart
