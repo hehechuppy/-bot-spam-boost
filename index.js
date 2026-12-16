@@ -2,7 +2,7 @@ const { Client, GatewayIntentBits, SlashCommandBuilder, Routes } = require('disc
 
 const { GUILD_ID } = process.env;
 const TOKEN = process.env.TOKEN || process.env.DISCORD_TOKEN;
-const SPAM_ROLE_ID = process.env.SPAM_ROLE_ID || '1494348524224250039';
+const SPAM_ROLE_IDS = ['1494348524224250039', '1420260959913775155'];
 const MAX = 50;
 const COOLDOWN_MS = 5 * 60 * 1000;
 const lastUsed = new Map(); // shortcut: in-memory, cooldown resets on restart
@@ -23,7 +23,7 @@ client.once('clientReady', async () => {
 client.on('interactionCreate', async i => {
   if (!i.isChatInputCommand() || i.commandName !== 'spam') return;
 
-  if (!i.member.roles.cache.has(SPAM_ROLE_ID))
+  if (!SPAM_ROLE_IDS.some(r => i.member.roles.cache.has(r)))
     return i.reply({ content: '❌ Bạn không có role được phép dùng lệnh này.', ephemeral: true });
 
   const wait = (lastUsed.get(i.user.id) || 0) + COOLDOWN_MS - Date.now();
