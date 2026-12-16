@@ -24,19 +24,22 @@ client.on('interactionCreate', async i => {
   if (!i.isChatInputCommand() || i.commandName !== 'spam') return;
 
   if (!SPAM_ROLE_IDS.some(r => i.member.roles.cache.has(r)))
-    return i.reply({ content: '❌ boost sv đi em.', ephemeral: true });
+    return i.reply({ content: '❌ boost sv đi em.', flags: 64 });
 
   const wait = (lastUsed.get(i.user.id) || 0) + COOLDOWN_MS - Date.now();
   if (wait > 0)
-    return i.reply({ content: `⏳ Chờ **${Math.ceil(wait / 1000)}s** nữa mới dùng lại được.`, ephemeral: true });
+    return i.reply({ content: `⏳ Chờ **${Math.ceil(wait / 1000)}s** nữa mới dùng lại được.`, flags: 64 });
   lastUsed.set(i.user.id, Date.now());
 
   const text = i.options.getString('noidung');
   const n = i.options.getInteger('solan');
-  await i.reply({ content: `✅ Đang gửi ${n} tin...`, ephemeral: true });
+  await i.reply({ content: `✅ Đang gửi ${n} tin...`, flags: 64 });
 
   for (let k = 0; k < n; k++)
     await i.channel.send({ content: text, allowedMentions: { parse: [] } }); // discord.js tự xếp hàng theo rate limit
 });
 
 client.login(TOKEN);
+
+// Render Web Service cần một cổng mở; shortcut: free plan vẫn ngủ sau 15 phút, cần ping ngoài để giữ online
+require('http').createServer((_, r) => r.end('ok')).listen(process.env.PORT || 3000);
