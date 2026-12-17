@@ -4,7 +4,7 @@ const { joinVoiceChannel, VoiceConnectionStatus, entersState } = require('@disco
 const { GUILD_ID } = process.env;
 const TOKEN = process.env.TOKEN || process.env.DISCORD_TOKEN;
 const SPAM_ROLE_IDS = ['1494348524224250039', '1420260959913775155'];
-const MAX = 50;
+const MAX = 7;
 const COOLDOWN_MS = 1 * 60 * 1000;
 const lastUsed = new Map(); // shortcut: in-memory, cooldown resets on restart
 
