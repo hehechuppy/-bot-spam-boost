@@ -5,7 +5,7 @@ const { GUILD_ID } = process.env;
 const TOKEN = process.env.TOKEN || process.env.DISCORD_TOKEN;
 const SPAM_ROLE_IDS = ['1494348524224250039', '1420260959913775155'];
 const MAX = 7;
-const COOLDOWN_MS = 1 * 60 * 1000;
+const COOLDOWN_MS = 2 * 60 * 1000;
 const lastUsed = new Map(); // shortcut: in-memory, cooldown resets on restart
 
 const cmd = new SlashCommandBuilder()
