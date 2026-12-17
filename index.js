@@ -19,12 +19,19 @@ const voiceCmd = new SlashCommandBuilder()
   .setDescription('Cho bot vào treo trong kênh voice')
   .addChannelOption(o => o.setName('kenh').setDescription('Kênh voice').addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice).setRequired(true));
 
+const muteCmd = new SlashCommandBuilder()
+  .setName('khoamo')
+  .setDescription('Khóa mõm một người (tối đa 30s)')
+  .addUserOption(o => o.setName('nguoi').setDescription('Người bị khóa mõm').setRequired(true))
+  .addIntegerOption(o => o.setName('giay').setDescription('Số giây (1-30)').setMinValue(1).setMaxValue(30).setRequired(true));
+const muteUsed = new Map(); // shortcut: in-memory, cooldown resets on restart
+
 const allowed = i => SPAM_ROLE_IDS.some(r => i.member.roles.cache.has(r));
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
 
 client.once('clientReady', async () => {
-  await client.rest.put(Routes.applicationGuildCommands(client.user.id, GUILD_ID), { body: [cmd.toJSON(), voiceCmd.toJSON()] });
+  await client.rest.put(Routes.applicationGuildCommands(client.user.id, GUILD_ID), { body: [cmd.toJSON(), voiceCmd.toJSON(), muteCmd.toJSON()] });
   console.log('Bot sẵn sàng:', client.user.tag);
 });
 
@@ -65,6 +72,28 @@ client.on('interactionCreate', async i => {
   } catch {
     conn.destroy();
     i.reply({ content: '❌ Không vào được kênh (thiếu quyền Connect?).', flags: 64 });
+  }
+});
+
+client.on('interactionCreate', async i => {
+  if (!i.isChatInputCommand() || i.commandName !== 'khoamo') return;
+  if (!allowed(i)) return i.reply({ content: '❌ boost server đi em.', flags: 64 });
+
+  const wait = (muteUsed.get(i.user.id) || 0) + 30000 - Date.now();
+  if (wait > 0) return i.reply({ content: `⏳ Chờ **${Math.ceil(wait / 1000)}s** nữa mới dùng lại được.`, flags: 64 });
+
+  const m = i.options.getMember('nguoi');
+  const sec = i.options.getInteger('giay');
+  if (!m || !m.moderatable || m.id === i.user.id)
+    return i.reply({ content: '❌ Không khóa mõm được người này (bot thiếu quyền, role cao hơn bot, hoặc là chính bạn).', flags: 64 });
+
+  muteUsed.set(i.user.id, Date.now());
+  try {
+    await m.timeout(sec * 1000, `khoamo bởi ${i.user.tag}`);
+    i.reply({ content: `🤐 Đã khóa mõm <@${m.id}> trong ${sec}s.`, allowedMentions: { parse: [] } });
+  } catch {
+    muteUsed.delete(i.user.id);
+    i.reply({ content: '❌ Lỗi khi khóa mõm, kiểm tra quyền Timeout Members của bot.', flags: 64 });
   }
 });
 
