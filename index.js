@@ -94,7 +94,7 @@ client.on('interactionCreate', async i => {
   muteUsed.set(i.user.id, Date.now());
   try {
     await m.timeout(sec * 1000, `khoamo bởi ${i.user.tag}`);
-    i.reply({ content: `🤐 Đã khóa mõm <@${m.id}> trong ${sec}s.`, allowedMentions: { parse: [] } });
+    i.reply({ content: `🤐  <@${m.id}> bị cấm ngôn bởi cường giả trong ${sec}s.`, allowedMentions: { parse: [] } });
   } catch {
     muteUsed.delete(i.user.id);
     i.reply({ content: '❌ Lỗi khi khóa mõm, kiểm tra quyền Timeout Members của bot.', flags: 64 });
