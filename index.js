@@ -28,14 +28,23 @@ const unmuteCmd = new SlashCommandBuilder()
   .setName('thatoi')
   .setDescription('Thả tội: bỏ khóa mõm cho một người')
   .addUserOption(o => o.setName('nguoi').setDescription('Người được thả').setRequired(true));
+const emojiCmd = new SlashCommandBuilder()
+  .setName('chonemoji')
+  .setDescription('Chọn emoji để bot tự thả vào tin nhắn của bạn')
+  .addStringOption(o => o.setName('emoji').setDescription('Emoji yêu thích').setRequired(true));
+const offEmojiCmd = new SlashCommandBuilder()
+  .setName('tatchonemoji')
+  .setDescription('Tắt việc bot tự thả emoji vào tin nhắn của bạn');
+const favEmoji = new Map(); // shortcut: in-memory, mất khi bot restart; cần lưu lâu dài thì ghi file/DB
+const EMOJI_RE = /<a?:\w+:\d+>|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u;
 const muteUsed = new Map(); // shortcut: in-memory, cooldown resets on restart
 
 const allowed = i => SPAM_ROLE_IDS.some(r => i.member.roles.cache.has(r));
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages] });
 
 client.once('clientReady', async () => {
-  await client.rest.put(Routes.applicationGuildCommands(client.user.id, GUILD_ID), { body: [cmd.toJSON(), voiceCmd.toJSON(), muteCmd.toJSON(), unmuteCmd.toJSON()] });
+  await client.rest.put(Routes.applicationGuildCommands(client.user.id, GUILD_ID), { body: [cmd.toJSON(), voiceCmd.toJSON(), muteCmd.toJSON(), unmuteCmd.toJSON(), emojiCmd.toJSON(), offEmojiCmd.toJSON()] });
   console.log('Bot sẵn sàng:', client.user.tag);
 });
 
@@ -113,6 +122,26 @@ client.on('interactionCreate', async i => {
   } catch {
     i.reply({ content: '❌ Lỗi khi thả, kiểm tra quyền Timeout Members của bot.', flags: 64 });
   }
+});
+
+client.on('interactionCreate', async i => {
+  if (!i.isChatInputCommand() || !['chonemoji', 'tatchonemoji'].includes(i.commandName)) return;
+  if (!allowed(i)) return i.reply({ content: '❌ boost server đi em.', flags: 64 });
+
+  if (i.commandName === 'tatchonemoji') {
+    favEmoji.delete(i.user.id);
+    return i.reply({ content: '🔕 Đã tắt tự thả emoji.', flags: 64 });
+  }
+  const e = i.options.getString('emoji').match(EMOJI_RE)?.[0];
+  if (!e) return i.reply({ content: '❌ Hãy nhập 1 emoji hợp lệ.', flags: 64 });
+  favEmoji.set(i.user.id, e);
+  i.reply({ content: `✅ Bot sẽ thả ${e} vào tin nhắn của bạn.`, flags: 64 });
+});
+
+client.on('messageCreate', async m => {
+  const e = favEmoji.get(m.author.id);
+  if (!e || m.author.bot || !m.member || !SPAM_ROLE_IDS.some(r => m.member.roles.cache.has(r))) return;
+  try { await m.react(e); } catch { favEmoji.delete(m.author.id); } // emoji lỗi/không truy cập được thì tự tắt
 });
 
 client.login(TOKEN);
